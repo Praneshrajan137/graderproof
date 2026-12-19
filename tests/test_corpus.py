@@ -508,7 +508,7 @@ def test_calibration_safety_and_file_checks_fail_closed(tmp_path: Path) -> None:
     solve_sh = task_dir / "solution" / "solve.sh"
     orig_solve = solve_sh.read_bytes()
     solve_sh.unlink()
-    with pytest.raises(CorpusVerificationError, match="solution/solve.sh"):
+    with pytest.raises(CorpusVerificationError, match=r"solution/solve\.sh"):
         verify_corpus_manifest(dumped, repo_root=tmp_path, check_calibration_files=True)
     solve_sh.write_bytes(orig_solve)
 
