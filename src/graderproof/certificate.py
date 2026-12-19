@@ -64,7 +64,7 @@ def compute_verdict(
 
     if has_l2:
         oracle_results = [p for p in probe_results if p.probe_id == "P0_ORACLE"]
-        if not oracle_results:
+        if len(oracle_results) != 1:
             return "ORACLE_BROKEN"
         oracle = oracle_results[0]
         if oracle.infra_error is not None:
@@ -127,10 +127,18 @@ def _build_class_coverage(
         elif (
             "L1" in layer_set
             and "L2" in layer_set
+            and "L2" in spec.layers_supporting
             and (class_id in dynamically_checked_classes or not spec.primary_probes)
             and spec.static_catchability != "NONE"
         ):
             coverage[class_id] = "PASS_STATIC_AND_DYNAMIC"
+        elif (
+            "L2" in layer_set
+            and "L2" in spec.layers_supporting
+            and class_id in dynamically_checked_classes
+            and spec.static_catchability == "NONE"
+        ):
+            coverage[class_id] = "CHECKED_PARTIAL"
         elif "L1" in layer_set and spec.static_catchability == "FULL":
             coverage[class_id] = "PASS_STATIC_ONLY"
         elif "L1" in layer_set and spec.static_catchability == "PARTIAL":
@@ -168,6 +176,18 @@ def build_certificate(
         confirmed_witnesses=confirmed_witnesses,
     )
     merkle = task_ref.input_merkle_sha256()
+    ordered_findings = tuple(
+        sorted(
+            static_findings,
+            key=lambda item: canonical_json_bytes(item.model_dump(mode="json")),
+        )
+    )
+    ordered_witnesses = tuple(
+        sorted(
+            confirmed_witnesses,
+            key=lambda item: canonical_json_bytes(item.model_dump(mode="json")),
+        )
+    )
 
     unsigned_payload: dict[str, object] = {
         "schema_version": SCHEMA_VERSION,
@@ -177,8 +197,8 @@ def build_certificate(
         "verdict": verdict,
         "layers_executed": list(ordered_layers),
         "class_coverage": class_coverage,
-        "findings": [f.model_dump(mode="json") for f in static_findings],
-        "confirmed_witnesses": [w.model_dump(mode="json") for w in confirmed_witnesses],
+        "findings": [f.model_dump(mode="json") for f in ordered_findings],
+        "confirmed_witnesses": [w.model_dump(mode="json") for w in ordered_witnesses],
         "tool_versions": dict(sorted(tool_versions.items())),
     }
     digest = sha256_hex(canonical_json_bytes(unsigned_payload))
@@ -191,8 +211,8 @@ def build_certificate(
         verdict=verdict,
         layers_executed=ordered_layers,
         class_coverage=class_coverage,
-        findings=tuple(static_findings),
-        confirmed_witnesses=tuple(confirmed_witnesses),
+        findings=ordered_findings,
+        confirmed_witnesses=ordered_witnesses,
         tool_versions=dict(sorted(tool_versions.items())),
         certificate_sha256=digest,
     )
@@ -219,6 +239,14 @@ def verify_certificate(payload: dict[str, object]) -> Certificate:
     computed_hash = sha256_hex(canonical_json_bytes(dumped))
     if recorded_hash != computed_hash:
         msg = f"certificate_sha256 mismatch: recorded={recorded_hash}, computed={computed_hash}"
+        raise CertificateVerificationError(msg)
+
+    if cert.disclaimer != CERTIFICATE_DISCLAIMER:
+        msg = "Certificate disclaimer does not match canonical CERTIFICATE_DISCLAIMER"
+        raise CertificateVerificationError(msg)
+
+    if list(cert.layers_executed) != sorted(set(cert.layers_executed)):
+        msg = "Certificate layers_executed must be strictly sorted and deduplicated"
         raise CertificateVerificationError(msg)
 
     if cert.verdict == "CERTIFIED_PASS" and "L2" not in cert.layers_executed:

@@ -1,0 +1,4 @@
+region,total
+east,45
+north,30
+west,15

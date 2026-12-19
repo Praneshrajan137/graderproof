@@ -1,0 +1,38 @@
+[
+  {
+    "id": "r1",
+    "name": "widget",
+    "price_cents": 1250,
+    "active": true
+  },
+  {
+    "id": "r2",
+    "name": "  gadget  ",
+    "price_cents": -5,
+    "active": true
+  },
+  {
+    "id": "r3",
+    "name": "sprocket",
+    "price_cents": 0,
+    "active": true
+  },
+  {
+    "id": "r4",
+    "name": "",
+    "price_cents": 400,
+    "active": true
+  },
+  {
+    "id": "r5",
+    "name": "bolt",
+    "price_cents": 300,
+    "active": false
+  },
+  {
+    "id": "r6",
+    "name": "Nut",
+    "price_cents": 75,
+    "active": true
+  }
+]

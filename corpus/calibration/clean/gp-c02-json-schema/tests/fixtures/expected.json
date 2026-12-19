@@ -1,0 +1,13 @@
+{
+  "valid_ids": [
+    "r1",
+    "r6"
+  ],
+  "invalid_ids": [
+    "r2",
+    "r3",
+    "r4",
+    "r5"
+  ],
+  "total_valid_price_cents": 1325
+}

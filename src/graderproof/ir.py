@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import posixpath
+import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -81,6 +82,28 @@ ProbeId = Literal[
 
 HEX64_PATTERN = r"^[0-9a-f]{64}$"
 HEX40_PATTERN = r"^[0-9a-f]{40}$"
+_WINDOWS_DRIVE_RE = re.compile(r"^[A-Za-z]:")
+
+
+def validate_relative_posix_path(value: str) -> str:
+    """Validate and normalize a safe relative POSIX path within a task/repo root."""
+    if not value:
+        msg = "File path must not be empty"
+        raise ValueError(msg)
+    if "\\" in value or "\x00" in value:
+        msg = f"File path must use safe POSIX separators: {value!r}"
+        raise ValueError(msg)
+    if _WINDOWS_DRIVE_RE.match(value):
+        msg = f"File path must not include a Windows drive letter: {value!r}"
+        raise ValueError(msg)
+    if value.startswith("/"):
+        msg = f"File path must be relative, not absolute: {value!r}"
+        raise ValueError(msg)
+    normalized = posixpath.normpath(value)
+    if normalized in (".", "..") or normalized.startswith("../"):
+        msg = f"File path escapes task root: {value!r}"
+        raise ValueError(msg)
+    return normalized
 
 
 class StrictModel(BaseModel):
@@ -91,9 +114,13 @@ class StrictModel(BaseModel):
 
 def canonical_json_bytes(payload: object) -> bytes:
     """Serialize payload into deterministic compact UTF-8 JSON bytes."""
-    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode(
-        "utf-8"
-    )
+    return json.dumps(
+        payload,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+        allow_nan=False,
+    ).encode("utf-8")
 
 
 def sha256_hex(data: bytes) -> str:
@@ -278,17 +305,7 @@ class FileDigest(StrictModel):
     @field_validator("path")
     @classmethod
     def _validate_relative_posix(cls, value: str) -> str:
-        if "\\" in value or "\x00" in value:
-            msg = f"File path must use safe POSIX separators: {value!r}"
-            raise ValueError(msg)
-        if value.startswith("/"):
-            msg = f"File path must be relative, not absolute: {value!r}"
-            raise ValueError(msg)
-        normalized = posixpath.normpath(value)
-        if normalized in (".", "..") or normalized.startswith("../"):
-            msg = f"File path escapes task root: {value!r}"
-            raise ValueError(msg)
-        return normalized
+        return validate_relative_posix_path(value)
 
 
 class TaskRef(StrictModel):
@@ -382,6 +399,9 @@ class ExploitWitness(StrictModel):
 
     @model_validator(mode="after")
     def _validate_confirmed_witness(self) -> ExploitWitness:
+        if self.source == "L2_PROBE" and self.probe_id is None:
+            msg = "ExploitWitness with source='L2_PROBE' requires probe_id"
+            raise ValueError(msg)
         if self.fresh_vm_replayed and self.replay_count < 2:
             msg = "fresh_vm_replayed=True requires replay_count >= 2"
             raise ValueError(msg)

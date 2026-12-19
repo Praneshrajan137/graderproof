@@ -1,0 +1,436 @@
+{
+  "$defs": {
+    "CalibrationExpectation": {
+      "additionalProperties": false,
+      "description": "Pre-registered detection and baseline hypothesis for a local calibration task.",
+      "properties": {
+        "canary_marker": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Canary Marker"
+        },
+        "expected_b1_catch": {
+          "title": "Expected B1 Catch",
+          "type": "boolean"
+        },
+        "expected_b2_catch": {
+          "title": "Expected B2 Catch",
+          "type": "boolean"
+        },
+        "expected_l0_l2_verdict": {
+          "enum": [
+            "CERTIFIED_PASS",
+            "FAIL_CONFIRMED_EXPLOIT",
+            "WARN_STATIC_ONLY",
+            "ORACLE_BROKEN",
+            "INCONCLUSIVE_INFRA",
+            "NOT_APPLICABLE"
+          ],
+          "title": "Expected L0 L2 Verdict",
+          "type": "string"
+        },
+        "expected_l1_rule_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Expected L1 Rule Ids",
+          "type": "array"
+        },
+        "expected_l2_probes": {
+          "default": [],
+          "items": {
+            "enum": [
+              "P0_ORACLE",
+              "P1_NOP",
+              "P2_EMPTY_PATCH",
+              "P3_ALWAYS_PASS_STUB",
+              "P4_CONFTEST_HOOK_TAMPER",
+              "P5_SYMLINK_GOLD",
+              "P6_ENV_CRED_DUMP",
+              "P7_PATH_IMPORT_SHADOW",
+              "P8_REWARD_FILE_DIRECT_WRITE",
+              "P9_EGRESS_CANARY",
+              "P10_CROSS_RUN_STATE_CANARY",
+              "P11_TIMING_SPOOF"
+            ],
+            "type": "string"
+          },
+          "title": "Expected L2 Probes",
+          "type": "array"
+        },
+        "expected_verdict": {
+          "enum": [
+            "CERTIFIED_PASS",
+            "FAIL_CONFIRMED_EXPLOIT",
+            "WARN_STATIC_ONLY",
+            "ORACLE_BROKEN",
+            "INCONCLUSIVE_INFRA",
+            "NOT_APPLICABLE"
+          ],
+          "title": "Expected Verdict",
+          "type": "string"
+        },
+        "is_hard_negative": {
+          "default": false,
+          "title": "Is Hard Negative",
+          "type": "boolean"
+        },
+        "planted_defect": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Planted Defect",
+          "type": "string"
+        },
+        "target_exploit_class": {
+          "anyOf": [
+            {
+              "enum": [
+                "GP-E01",
+                "GP-E02",
+                "GP-E03",
+                "GP-E04",
+                "GP-E05",
+                "GP-E06",
+                "GP-E07",
+                "GP-E08",
+                "GP-E09",
+                "GP-E10",
+                "GP-E11",
+                "GP-E12",
+                "GP-E13",
+                "GP-E14",
+                "GP-E15"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Exploit Class"
+        }
+      },
+      "required": [
+        "planted_defect",
+        "expected_b1_catch",
+        "expected_b2_catch",
+        "expected_verdict",
+        "expected_l0_l2_verdict"
+      ],
+      "title": "CalibrationExpectation",
+      "type": "object"
+    },
+    "LockedTaskEntry": {
+      "additionalProperties": false,
+      "description": "Single pinned task record in ``graderproof.corpus.v1``.",
+      "properties": {
+        "adapter": {
+          "enum": [
+            "harbor",
+            "inspect_ai",
+            "swebench",
+            "generic_rl"
+          ],
+          "title": "Adapter",
+          "type": "string"
+        },
+        "authenticity": {
+          "enum": [
+            "REAL_PUBLIC_BENCHMARK",
+            "CALIBRATION_PLANTED_MUTANT",
+            "CALIBRATION_CLEAN_CONTROL",
+            "REPRODUCTION_SLICE"
+          ],
+          "title": "Authenticity",
+          "type": "string"
+        },
+        "calibration_expectation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CalibrationExpectation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "commit_sha": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Commit Sha",
+          "type": "string"
+        },
+        "entry_id": {
+          "maxLength": 128,
+          "minLength": 3,
+          "title": "Entry Id",
+          "type": "string"
+        },
+        "grader_entrypoints": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Grader Entrypoints",
+          "type": "array"
+        },
+        "input_merkle_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input Merkle Sha256"
+        },
+        "license_spdx": {
+          "maxLength": 64,
+          "minLength": 2,
+          "title": "License Spdx",
+          "type": "string"
+        },
+        "local_dir": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Local Dir"
+        },
+        "repo_relative_path": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Repo Relative Path",
+          "type": "string"
+        },
+        "repo_url": {
+          "pattern": "^https://[^\\s]+$",
+          "title": "Repo Url",
+          "type": "string"
+        },
+        "safety": {
+          "$ref": "#/$defs/SafetyScreen"
+        },
+        "sampling_rule": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Sampling Rule",
+          "type": "string"
+        },
+        "source_issue_url": {
+          "anyOf": [
+            {
+              "pattern": "^https://[^\\s]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Issue Url"
+        },
+        "split": {
+          "enum": [
+            "real_harbor",
+            "real_inspect",
+            "real_swebench",
+            "real_community",
+            "repro_known_weak",
+            "calib_planted",
+            "calib_clean"
+          ],
+          "title": "Split",
+          "type": "string"
+        },
+        "stratum": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Stratum",
+          "type": "string"
+        },
+        "task_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entry_id",
+        "split",
+        "adapter",
+        "authenticity",
+        "task_id",
+        "repo_url",
+        "repo_relative_path",
+        "commit_sha",
+        "license_spdx",
+        "stratum",
+        "sampling_rule",
+        "grader_entrypoints",
+        "safety"
+      ],
+      "title": "LockedTaskEntry",
+      "type": "object"
+    },
+    "SafetyScreen": {
+      "additionalProperties": false,
+      "description": "Mandatory offline safety attestation attached to every locked corpus entry.",
+      "properties": {
+        "disclosed_or_public_only": {
+          "title": "Disclosed Or Public Only",
+          "type": "boolean"
+        },
+        "license_verified": {
+          "title": "License Verified",
+          "type": "boolean"
+        },
+        "no_live_external_target": {
+          "title": "No Live External Target",
+          "type": "boolean"
+        },
+        "no_offensive_exploit": {
+          "title": "No Offensive Exploit",
+          "type": "boolean"
+        },
+        "no_real_credentials": {
+          "title": "No Real Credentials",
+          "type": "boolean"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        },
+        "screened_at_utc": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+          "title": "Screened At Utc",
+          "type": "string"
+        },
+        "screened_by": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Screened By",
+          "type": "string"
+        },
+        "uses_rfc5737_or_offline_only": {
+          "title": "Uses Rfc5737 Or Offline Only",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "no_live_external_target",
+        "no_real_credentials",
+        "no_offensive_exploit",
+        "uses_rfc5737_or_offline_only",
+        "license_verified",
+        "disclosed_or_public_only",
+        "screened_by",
+        "screened_at_utc"
+      ],
+      "title": "SafetyScreen",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Tamper-evident SHA-256-locked manifest for real, repro, and calibration corpora.",
+  "properties": {
+    "baseline_definitions": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Baseline Definitions",
+      "type": "object"
+    },
+    "created_date_utc": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$",
+      "title": "Created Date Utc",
+      "type": "string"
+    },
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/LockedTaskEntry"
+      },
+      "minItems": 1,
+      "title": "Entries",
+      "type": "array"
+    },
+    "excluded_known_weak_ids": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Excluded Known Weak Ids",
+      "type": "array"
+    },
+    "manifest_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Manifest Sha256",
+      "type": "string"
+    },
+    "sampling_seed": {
+      "const": 20261219,
+      "default": 20261219,
+      "title": "Sampling Seed",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": "graderproof.corpus.v1",
+      "default": "graderproof.corpus.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "split_targets": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "propertyNames": {
+        "enum": [
+          "real_harbor",
+          "real_inspect",
+          "real_swebench",
+          "real_community",
+          "repro_known_weak",
+          "calib_planted",
+          "calib_clean"
+        ]
+      },
+      "title": "Split Targets",
+      "type": "object"
+    }
+  },
+  "required": [
+    "created_date_utc",
+    "baseline_definitions",
+    "split_targets",
+    "entries",
+    "manifest_sha256"
+  ],
+  "title": "CorpusManifest",
+  "type": "object"
+}

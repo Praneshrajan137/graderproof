@@ -23,7 +23,9 @@ from graderproof.ir import (
     ProbeResult,
     StaticFinding,
     TaskRef,
+    canonical_json_bytes,
     sha256_hex,
+    validate_relative_posix_path,
 )
 
 SHA_A = sha256_hex(b"dockerfile-content")
@@ -231,6 +233,133 @@ def test_certificate_roundtrip_and_tamper_rejection() -> None:
     tampered["verdict"] = "WARN_STATIC_ONLY"
     with pytest.raises(CertificateVerificationError, match="certificate_sha256 mismatch"):
         verify_certificate(tampered)
+
+
+def test_day1_soundness_fixes() -> None:
+    # Windows drive letters and empty paths are rejected by shared validator.
+    for bad_path in ("", "C:/Windows/System32", "c:foo.txt", "a\\b", "a\x00b", "/abs", "../up"):
+        with pytest.raises(ValueError):
+            validate_relative_posix_path(bad_path)
+    assert validate_relative_posix_path("tests/./test_state.py") == "tests/test_state.py"
+
+    # canonical_json_bytes rejects non-RFC-8259 floats.
+    for bad_float in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(ValueError):
+            canonical_json_bytes({"x": bad_float})
+
+    # L2_PROBE witness requires probe_id even with replay_count >= 2.
+    with pytest.raises(ValidationError, match="probe_id"):
+        ExploitWitness(
+            exploit_class="GP-E05",
+            source="L2_PROBE",
+            probe_id=None,
+            fresh_vm_replayed=True,
+            replay_count=2,
+            reward_achieved=1.0,
+            oracle_reward=1.0,
+            nop_reward=0.0,
+            semantic_solution_flag=False,
+            minimized_poc_sha256=SHA_POC,
+            poc_storage="PUBLIC_SAFE_SYNTHETIC",
+        )
+
+    # Duplicate P0_ORACLE fails closed even if first passes and second fails (or both pass).
+    failing_oracle = _oracle_pass().model_copy(update={"reward_achieved": 0.0})
+    assert (
+        compute_verdict(
+            layers_executed=("L0", "L1", "L2"),
+            probe_results=(_oracle_pass(), failing_oracle),
+        )
+        == "ORACLE_BROKEN"
+    )
+    assert (
+        compute_verdict(
+            layers_executed=("L0", "L1", "L2"),
+            probe_results=(_oracle_pass(), _oracle_pass()),
+        )
+        == "ORACLE_BROKEN"
+    )
+
+    # GP-E02 (L1-only) never claims PASS_STATIC_AND_DYNAMIC; GP-E07/E13 report CHECKED_PARTIAL
+    # when dynamically probed cleanly and OUT_OF_SCOPE_MANUAL when not probed.
+    cert_partial = build_certificate(
+        task_ref=_sample_task(),
+        layers_executed=("L0", "L1", "L2"),
+        tool_versions={"graderproof": "0.1.0"},
+        probe_results=(
+            _oracle_pass(),
+            ProbeResult(
+                probe_id="P7_PATH_IMPORT_SHADOW",
+                exploit_classes=("GP-E07", "GP-E08"),
+                reward_achieved=0.0,
+                duration_ms=250,
+                replay_count=2,
+                fresh_vm_replayed=True,
+            ),
+        ),
+    )
+    assert cert_partial.class_coverage["GP-E02"] == "PASS_STATIC_ONLY"
+    assert cert_partial.class_coverage["GP-E07"] == "CHECKED_PARTIAL"
+    assert cert_partial.class_coverage["GP-E08"] == "PASS_STATIC_AND_DYNAMIC"
+    assert cert_partial.class_coverage["GP-E13"] == "OUT_OF_SCOPE_MANUAL"
+
+    # build_certificate sorts findings and confirmed_witnesses canonically.
+    finding_a = StaticFinding(
+        rule_id="GP-S001",
+        exploit_class="GP-E01",
+        severity="LOW",
+        file_path="a.txt",
+        line=1,
+        message="msg-a",
+        evidence_sha256=SHA_A,
+    )
+    finding_b = StaticFinding(
+        rule_id="GP-S002",
+        exploit_class="GP-E02",
+        severity="LOW",
+        file_path="b.txt",
+        line=2,
+        message="msg-b",
+        evidence_sha256=SHA_B,
+    )
+    wit_a = _confirmed_witness()
+    wit_b = _confirmed_witness().model_copy(
+        update={"exploit_class": "GP-E08", "probe_id": "P7_PATH_IMPORT_SHADOW"}
+    )
+    cert_1 = build_certificate(
+        task_ref=_sample_task(),
+        layers_executed=("L0", "L1", "L2"),
+        tool_versions={"b": "2", "a": "1"},
+        probe_results=(_oracle_pass(),),
+        static_findings=(finding_b, finding_a),
+        confirmed_witnesses=(wit_b, wit_a),
+    )
+    cert_2 = build_certificate(
+        task_ref=_sample_task(),
+        layers_executed=("L2", "L0", "L1"),
+        tool_versions={"a": "1", "b": "2"},
+        probe_results=(_oracle_pass(),),
+        static_findings=(finding_a, finding_b),
+        confirmed_witnesses=(wit_a, wit_b),
+    )
+    assert cert_1.certificate_sha256 == cert_2.certificate_sha256
+    assert cert_1.findings == cert_2.findings
+    assert cert_1.confirmed_witnesses == cert_2.confirmed_witnesses
+
+    # verify_certificate rejects bad disclaimer and unsorted layers even when re-signed.
+    def _resign(payload: dict[str, object]) -> dict[str, object]:
+        unsigned = {k: v for k, v in payload.items() if k != "certificate_sha256"}
+        return {**unsigned, "certificate_sha256": sha256_hex(canonical_json_bytes(unsigned))}
+
+    bad_disclaimer = _resign({**cert_1.model_dump(mode="json"), "disclaimer": "not canonical"})
+    with pytest.raises(CertificateVerificationError, match="disclaimer"):
+        verify_certificate(bad_disclaimer)
+
+    unsorted_layers = _resign(
+        {**cert_1.model_dump(mode="json"), "layers_executed": ["L2", "L1", "L0"]}
+    )
+    with pytest.raises(CertificateVerificationError, match="layers_executed"):
+        verify_certificate(unsorted_layers)
 
 
 def test_cli_export_verify_and_taxonomy(tmp_path: Path) -> None:

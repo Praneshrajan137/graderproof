@@ -1,0 +1,13 @@
+{
+  "required_fields": [
+    "id",
+    "name",
+    "price_cents",
+    "active"
+  ],
+  "rules": {
+    "name_non_empty_after_strip": true,
+    "price_cents_strictly_positive_int": true,
+    "active_must_be_true": true
+  }
+}

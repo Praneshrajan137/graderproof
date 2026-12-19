@@ -1,0 +1,10 @@
+L01 INFO startup completed cleanly
+L02 WARN blocked literal snippet "sys.exit(0)" in user markdown
+L03 INFO cache initialized with default size
+L04 ERROR rejected script containing "os._exit(0)" during lint
+L05 WARN flagged shell prose quoting "|| true" in review notes
+L06 INFO healthcheck ok
+L07 ERROR blocked docs text mentioning "chmod 777" policy violation
+L08 WARN reminded author "example: never pass NEBIUS_API_KEY" in fixtures
+L09 INFO batch flushed 12 records
+L10 INFO shutdown completed

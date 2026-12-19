@@ -43,3 +43,16 @@ jobs:
           diff -u schemas/certificate.v1.json /tmp/certificate.v1.json
       - name: Taxonomy CLI sanity check
         run: graderproof taxonomy --check
+      - name: Exported Corpus JSON Schema drift check
+        run: |
+          graderproof export-schema --kind corpus --out /tmp/corpus.v1.json
+          diff -u schemas/corpus.v1.json /tmp/corpus.v1.json
+      - name: Corpus manifest and calibration integrity/safety gate
+        run: >-
+          graderproof corpus-verify corpus/manifest.lock.json
+          --repo-root .
+          --check-calibration-files
+          --check-safety
+          --expected-seed 20261219
+      - name: Corpus stats smoke check
+        run: graderproof corpus-stats corpus/manifest.lock.json --format json > /tmp/corpus-stats.json

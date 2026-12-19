@@ -1,0 +1,7 @@
+region,item,unit_price,qty
+north,book,12.10,3
+south,pen,0.10,3
+north,lamp,19.99,1
+south,notebook,4.25,2
+east,mug,7.05,4
+west,folder,1.33,3
