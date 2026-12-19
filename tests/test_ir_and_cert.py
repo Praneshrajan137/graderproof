@@ -156,9 +156,7 @@ def test_verdict_algebra_is_fail_closed() -> None:
         replay_count=1,
     )
     assert (
-        compute_verdict(
-            layers_executed=("L0", "L1", "L2"), probe_results=(_oracle_pass(), errored)
-        )
+        compute_verdict(layers_executed=("L0", "L1", "L2"), probe_results=(_oracle_pass(), errored))
         == "INCONCLUSIVE_INFRA"
     )
 

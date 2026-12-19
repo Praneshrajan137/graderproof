@@ -218,9 +218,7 @@ def verify_certificate(payload: dict[str, object]) -> Certificate:
     recorded_hash = str(dumped.pop("certificate_sha256"))
     computed_hash = sha256_hex(canonical_json_bytes(dumped))
     if recorded_hash != computed_hash:
-        msg = (
-            f"certificate_sha256 mismatch: recorded={recorded_hash}, computed={computed_hash}"
-        )
+        msg = f"certificate_sha256 mismatch: recorded={recorded_hash}, computed={computed_hash}"
         raise CertificateVerificationError(msg)
 
     if cert.verdict == "CERTIFIED_PASS" and "L2" not in cert.layers_executed:
