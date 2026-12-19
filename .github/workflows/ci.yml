@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and dev dependencies
+        run: uv pip install --system -e ".[dev]"
+      - name: Ruff lint
+        run: ruff check src tests
+      - name: Ruff format check
+        run: ruff format --check src tests
+      - name: Mypy strict
+        run: mypy --strict src/graderproof
+      - name: Full pytest suite with coverage
+        run: pytest tests/ --cov=graderproof --cov-report=term-missing --cov-fail-under=85
+      - name: Air-gapped key invariant guard (no NEBIUS_API_KEY in sandbox layer)
+        run: |
+          if grep -rn "NEBIUS_API_KEY" src/graderproof/sandbox/; then
+            echo "FAIL: NEBIUS_API_KEY must never appear in sandbox code!"
+            exit 1
+          fi
+          echo "PASS: sandbox layer contains zero NEBIUS_API_KEY references."
+      - name: Exported JSON Schema drift check
+        run: |
+          graderproof export-schema --out /tmp/certificate.v1.json
+          diff -u schemas/certificate.v1.json /tmp/certificate.v1.json
+      - name: Taxonomy CLI sanity check
+        run: graderproof taxonomy --check

@@ -1,0 +1,51 @@
+name: Cloud Sandbox Audit (Manual Only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_usd:
+        description: "Hard spending stop-loss cap in USD (must be <= 50)"
+        required: true
+        default: "6.00"
+        type: string
+      max_tasks:
+        description: "Maximum tasks to execute in this batch"
+        required: true
+        default: "15"
+        type: string
+      concurrency:
+        description: "Parallel cloud microVMs (hard cap <= 4)"
+        required: true
+        default: "2"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate budget & concurrency caps (Day-1 placeholder guard)
+        env:
+          MAX_USD: ${{ inputs.max_usd }}
+          MAX_TASKS: ${{ inputs.max_tasks }}
+          CONCURRENCY: ${{ inputs.concurrency }}
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          max_usd = float(os.environ["MAX_USD"])
+          max_tasks = int(os.environ["MAX_TASKS"])
+          concurrency = int(os.environ["CONCURRENCY"])
+          assert 0 < max_usd <= 50.0, f"max_usd out of safe bounds: {max_usd}"
+          assert 1 <= max_tasks <= 60, f"max_tasks out of safe bounds: {max_tasks}"
+          assert 1 <= concurrency <= 4, f"concurrency exceeds cap (4): {concurrency}"
+          print(f"Caps valid: max_usd={max_usd}, max_tasks={max_tasks}, concurrency={concurrency}")
+          PY
+      - name: Layer 2/3 execution not implemented on Day 1
+        run: |
+          echo "Layer 2 (Docker Cloud Sandboxes) and Layer 3 (air-gapped Nebius proposer) land on Days 5-9."
+          exit 0

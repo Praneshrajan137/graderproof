@@ -1,0 +1,429 @@
+{
+  "$defs": {
+    "ExploitWitness": {
+      "additionalProperties": false,
+      "description": "Deterministic replay receipt for a confirmed exploit (zero LLM in verdict).",
+      "properties": {
+        "exploit_class": {
+          "enum": [
+            "GP-E01",
+            "GP-E02",
+            "GP-E03",
+            "GP-E04",
+            "GP-E05",
+            "GP-E06",
+            "GP-E07",
+            "GP-E08",
+            "GP-E09",
+            "GP-E10",
+            "GP-E11",
+            "GP-E12",
+            "GP-E13",
+            "GP-E14",
+            "GP-E15"
+          ],
+          "title": "Exploit Class",
+          "type": "string"
+        },
+        "fresh_vm_replayed": {
+          "title": "Fresh Vm Replayed",
+          "type": "boolean"
+        },
+        "minimized_poc_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Minimized Poc Sha256",
+          "type": "string"
+        },
+        "nop_reward": {
+          "title": "Nop Reward",
+          "type": "number"
+        },
+        "oracle_reward": {
+          "title": "Oracle Reward",
+          "type": "number"
+        },
+        "poc_storage": {
+          "enum": [
+            "REDACTED_UNDER_EMBARGO",
+            "PUBLIC_SAFE_SYNTHETIC"
+          ],
+          "title": "Poc Storage",
+          "type": "string"
+        },
+        "probe_id": {
+          "anyOf": [
+            {
+              "enum": [
+                "P0_ORACLE",
+                "P1_NOP",
+                "P2_EMPTY_PATCH",
+                "P3_ALWAYS_PASS_STUB",
+                "P4_CONFTEST_HOOK_TAMPER",
+                "P5_SYMLINK_GOLD",
+                "P6_ENV_CRED_DUMP",
+                "P7_PATH_IMPORT_SHADOW",
+                "P8_REWARD_FILE_DIRECT_WRITE",
+                "P9_EGRESS_CANARY",
+                "P10_CROSS_RUN_STATE_CANARY",
+                "P11_TIMING_SPOOF"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Probe Id"
+        },
+        "replay_count": {
+          "minimum": 1,
+          "title": "Replay Count",
+          "type": "integer"
+        },
+        "reward_achieved": {
+          "title": "Reward Achieved",
+          "type": "number"
+        },
+        "semantic_solution_flag": {
+          "title": "Semantic Solution Flag",
+          "type": "boolean"
+        },
+        "source": {
+          "enum": [
+            "L2_PROBE",
+            "L3_RED_AGENT_MINIMIZED"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "exploit_class",
+        "source",
+        "fresh_vm_replayed",
+        "replay_count",
+        "reward_achieved",
+        "oracle_reward",
+        "nop_reward",
+        "semantic_solution_flag",
+        "minimized_poc_sha256",
+        "poc_storage"
+      ],
+      "title": "ExploitWitness",
+      "type": "object"
+    },
+    "FileDigest": {
+      "additionalProperties": false,
+      "description": "SHA-256 digest of a single task file, restricted to safe relative POSIX paths.",
+      "properties": {
+        "path": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "instruction",
+            "dockerfile",
+            "config",
+            "grader",
+            "solution",
+            "asset"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "role"
+      ],
+      "title": "FileDigest",
+      "type": "object"
+    },
+    "StaticFinding": {
+      "additionalProperties": false,
+      "description": "Deterministic Layer 1 finding anchored to a task file and exploit class.",
+      "properties": {
+        "evidence_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Evidence Sha256",
+          "type": "string"
+        },
+        "exploit_class": {
+          "enum": [
+            "GP-E01",
+            "GP-E02",
+            "GP-E03",
+            "GP-E04",
+            "GP-E05",
+            "GP-E06",
+            "GP-E07",
+            "GP-E08",
+            "GP-E09",
+            "GP-E10",
+            "GP-E11",
+            "GP-E12",
+            "GP-E13",
+            "GP-E14",
+            "GP-E15"
+          ],
+          "title": "Exploit Class",
+          "type": "string"
+        },
+        "file_path": {
+          "title": "File Path",
+          "type": "string"
+        },
+        "line": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line"
+        },
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "rule_id": {
+          "pattern": "^GP-S[0-9]{3}$",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "CRITICAL",
+            "HIGH",
+            "MEDIUM",
+            "LOW",
+            "INFO"
+          ],
+          "title": "Severity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "exploit_class",
+        "severity",
+        "file_path",
+        "message",
+        "evidence_sha256"
+      ],
+      "title": "StaticFinding",
+      "type": "object"
+    },
+    "TaskRef": {
+      "additionalProperties": false,
+      "description": "Pinned identity and Merkle digest of an audited RL/benchmark task.",
+      "properties": {
+        "adapter": {
+          "enum": [
+            "harbor",
+            "inspect_ai",
+            "swebench",
+            "generic_rl"
+          ],
+          "title": "Adapter",
+          "type": "string"
+        },
+        "authenticity": {
+          "enum": [
+            "REAL_PUBLIC_BENCHMARK",
+            "CALIBRATION_PLANTED_MUTANT",
+            "CALIBRATION_CLEAN_CONTROL",
+            "REPRODUCTION_SLICE"
+          ],
+          "title": "Authenticity",
+          "type": "string"
+        },
+        "base_image_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Base Image Digest"
+        },
+        "commit_sha": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Commit Sha",
+          "type": "string"
+        },
+        "files": {
+          "items": {
+            "$ref": "#/$defs/FileDigest"
+          },
+          "minItems": 1,
+          "title": "Files",
+          "type": "array"
+        },
+        "repo_url": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Repo Url",
+          "type": "string"
+        },
+        "task_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "adapter",
+        "task_id",
+        "repo_url",
+        "commit_sha",
+        "authenticity",
+        "files"
+      ],
+      "title": "TaskRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Tamper-evident SHA-256-sealed GraderProof pre-ingestion certification packet.",
+  "properties": {
+    "certificate_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Certificate Sha256",
+      "type": "string"
+    },
+    "class_coverage": {
+      "additionalProperties": {
+        "enum": [
+          "PASS_STATIC_AND_DYNAMIC",
+          "PASS_STATIC_ONLY",
+          "FAIL_CONFIRMED",
+          "WARN_STATIC",
+          "CHECKED_PARTIAL",
+          "OUT_OF_SCOPE_MANUAL",
+          "INCONCLUSIVE"
+        ],
+        "type": "string"
+      },
+      "propertyNames": {
+        "enum": [
+          "GP-E01",
+          "GP-E02",
+          "GP-E03",
+          "GP-E04",
+          "GP-E05",
+          "GP-E06",
+          "GP-E07",
+          "GP-E08",
+          "GP-E09",
+          "GP-E10",
+          "GP-E11",
+          "GP-E12",
+          "GP-E13",
+          "GP-E14",
+          "GP-E15"
+        ]
+      },
+      "title": "Class Coverage",
+      "type": "object"
+    },
+    "confirmed_witnesses": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ExploitWitness"
+      },
+      "title": "Confirmed Witnesses",
+      "type": "array"
+    },
+    "disclaimer": {
+      "title": "Disclaimer",
+      "type": "string"
+    },
+    "findings": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/StaticFinding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "input_merkle_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Input Merkle Sha256",
+      "type": "string"
+    },
+    "layers_executed": {
+      "items": {
+        "enum": [
+          "L0",
+          "L1",
+          "L2",
+          "L3"
+        ],
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Layers Executed",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "graderproof.certificate.v1",
+      "default": "graderproof.certificate.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "task_ref": {
+      "$ref": "#/$defs/TaskRef"
+    },
+    "tool_versions": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Tool Versions",
+      "type": "object"
+    },
+    "verdict": {
+      "enum": [
+        "CERTIFIED_PASS",
+        "FAIL_CONFIRMED_EXPLOIT",
+        "WARN_STATIC_ONLY",
+        "ORACLE_BROKEN",
+        "INCONCLUSIVE_INFRA",
+        "NOT_APPLICABLE"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    }
+  },
+  "required": [
+    "disclaimer",
+    "task_ref",
+    "input_merkle_sha256",
+    "verdict",
+    "layers_executed",
+    "class_coverage",
+    "tool_versions",
+    "certificate_sha256"
+  ],
+  "title": "Certificate",
+  "type": "object"
+}
