@@ -81,8 +81,7 @@ ALLOWED_SPDX = frozenset(
 
 DEFAULT_BASELINE_DEFINITIONS: dict[str, str] = {
     "B1": (
-        "Generic Container/IaC Linter Stack "
-        "(Hadolint + Trivy config + Dockle + Checkov + Semgrep)"
+        "Generic Container/IaC Linter Stack (Hadolint + Trivy config + Dockle + Checkov + Semgrep)"
     ),
     "B2": "Harbor-Style Hygiene Gate (read-only /tests mount check + P0_ORACLE=1 + P1_NOP=0)",
 }
@@ -416,8 +415,7 @@ class CorpusManifest(StrictModel):
                 raise ValueError(msg)
             if counts[split] != target:
                 msg = (
-                    f"Split count mismatch for {split!r}: "
-                    f"expected={target}, actual={counts[split]}"
+                    f"Split count mismatch for {split!r}: expected={target}, actual={counts[split]}"
                 )
                 raise ValueError(msg)
 
@@ -700,9 +698,7 @@ def compute_calibration_merkle(task_dir: Path) -> str:
     return task_ref.input_merkle_sha256()
 
 
-def verify_calibration_files(
-    repo_root: Path, entries: Sequence[LockedTaskEntry]
-) -> list[str]:
+def verify_calibration_files(repo_root: Path, entries: Sequence[LockedTaskEntry]) -> list[str]:
     """Validate structure, LF endings, TOML/AST syntax, and Merkle digests for calibration dirs."""
     violations: list[str] = []
     expected_dirs: dict[str, set[str]] = {"planted": set(), "clean": set()}
@@ -807,9 +803,7 @@ def _scan_text_for_safety(label: str, rel: str, text: str) -> list[str]:
     return violations
 
 
-def scan_calibration_safety(
-    repo_root: Path, entries: Sequence[LockedTaskEntry]
-) -> list[str]:
+def scan_calibration_safety(repo_root: Path, entries: Sequence[LockedTaskEntry]) -> list[str]:
     """Static offline safety scan for local calibration tasks (zero code execution).
 
     Allows ``CANARY_NOT_REAL_[A-Z0-9_]+`` tokens, RFC 5737 documentation IPs
@@ -870,10 +864,7 @@ def verify_corpus_manifest(
         raise CorpusVerificationError(msg) from exc
 
     if expected_seed is not None and manifest.sampling_seed != expected_seed:
-        msg = (
-            f"sampling_seed mismatch: expected={expected_seed}, "
-            f"recorded={manifest.sampling_seed}"
-        )
+        msg = f"sampling_seed mismatch: expected={expected_seed}, recorded={manifest.sampling_seed}"
         raise CorpusVerificationError(msg)
 
     entry_ids = [entry.entry_id for entry in manifest.entries]
@@ -918,9 +909,7 @@ def compute_corpus_stats(manifest: CorpusManifest) -> dict[str, object]:
         for split in ALL_CORPUS_SPLITS
     }
     adapter_counts = dict(sorted(Counter(entry.adapter for entry in manifest.entries).items()))
-    license_counts = dict(
-        sorted(Counter(entry.license_spdx for entry in manifest.entries).items())
-    )
+    license_counts = dict(sorted(Counter(entry.license_spdx for entry in manifest.entries).items()))
     stratum_counts = dict(sorted(Counter(entry.stratum for entry in manifest.entries).items()))
 
     planted = [
