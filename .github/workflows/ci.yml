@@ -17,9 +17,9 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
+          cache-dependency-glob: "pyproject.toml"
       - name: Install package and dev dependencies
         run: |
-          uv venv --python 3.12
           uv pip install -e ".[dev]"
           echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
       - name: Ruff lint
